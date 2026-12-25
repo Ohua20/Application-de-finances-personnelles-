@@ -1,22 +1,54 @@
-# AniBudget Web
+# AniBudget
 
-Interface web en Next.js et TypeScript, base PostgreSQL sur Neon et accès aux données avec Drizzle ORM. Les pages s’inspirent des écrans mobiles du projet `C:\PROJET BUDGET`, sans réutiliser son interface React Native ni son backend Laravel.
+AniBudget est une application de finances personnelles qui aide à mieux
+gérer son argent, simplement.
 
-## Configuration locale
+> AniBudget ne stocke pas d'argent et n'effectue aucun paiement. C'est un
+> outil pour apprendre à épargner et à investir.
 
-1. Duplique `.env.example` vers `.env` et renseigne les variables. `DATABASE_URL` doit être l’URL de connexion Neon avec SSL activé. Pour générer les conseils personnalisés, ajoute une clé API OpenAI dans `OPENAI_API_KEY`; `OPENAI_MODEL` est facultatif. Garde `.env` privé; il est ignoré par Git.
-2. Installe les dépendances avec `npm install`.
-3. Applique les migrations avec `npm run db:migrate`.
-4. Lance l’interface avec `npm run dev`.
+## Fonctionnalités
+
+- **Budget mensuel** : salaire, dépenses par catégorie et épargne possible
+- **Conseils d'économie** : « si tu réduis cette dépense, tu économises X par mois »
+- **Objectifs** : un montant, une durée, des étapes à cocher et une progression
+- **Historique** : tous les budgets, mois par mois, avec la répartition par catégorie
+- **Notifications** : alertes budget, jalons d'objectifs, bilan et sécurité
+- **Réinitialisation de mot de passe** par code à 6 chiffres envoyé par e-mail
+- **Mode clair et sombre**
+
+## Technologies
+
+**Web** : Next.js, TypeScript, Tailwind CSS, PostgreSQL (Neon), Drizzle ORM,
+Better Auth, déployé sur Vercel
+
+**Mobile** : React Native (Expo) avec une API Laravel (Sanctum)
+
+## Lancer le projet
+
+1. Cloner le dépôt et installer les dépendances : `npm install`
+2. Copier `.env.example` en `.env` et remplir les variables
+3. Appliquer les migrations : `npm run db:migrate`
+4. Lancer : `npm run dev`
+
+## Configuration
+
+`.env.example` liste toutes les variables nécessaires (`DATABASE_URL`,
+`BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, clés API optionnelles, SMTP pour les
+e-mails). Garde `.env` privé : il est ignoré par Git.
 
 ## Schéma et migrations
 
-Le schéma métier s’appuie sur les migrations mobiles : paramètres, catégories, budgets mensuels, lignes par catégorie, projets, périodes, notifications et recommandations. L’authentification web utilise Better Auth.
+Le schéma métier (`src/db/schema.ts`) couvre paramètres, catégories, budgets,
+lignes budgétaires, projets, check-ins, notifications et recommandations.
+L'authentification utilise Better Auth (`src/db/auth-schema.ts`).
 
-Pour modifier le schéma, édite `src/db/schema.ts` ou `src/db/auth-schema.ts`, puis crée une migration avec `npm run db:generate`. Relis le SQL sous `drizzle/` avant de l’appliquer avec `npm run db:migrate`. N’utilise pas `drizzle-kit push` sur une base avec des données.
-
-La page racine présente l’écran de démarrage AniBudget quand la personne n’est pas connectée. Après connexion, elle ouvre le tableau de bord. Les pages Budget, Projets, Historique et Profil lisent les données du compte connecté. Inscription et Connexion utilisent Better Auth; budgets, catégories, projets, périodes et préférences sont enregistrés dans Neon.
+Pour modifier le schéma : éditer les fichiers ci-dessus, générer une migration
+avec `npm run db:generate`, relire le SQL sous `drizzle/`, puis appliquer avec
+`npm run db:migrate`. N'utilise pas `drizzle-kit push` sur une base avec des
+données.
 
 ## Déploiement Vercel
 
-Configure `DATABASE_URL`, `BETTER_AUTH_SECRET` et `BETTER_AUTH_URL` dans les variables d’environnement Vercel avant le déploiement. Applique les migrations à la base Neon de production avant de servir l’application.
+Configure `DATABASE_URL`, `BETTER_AUTH_SECRET` et `BETTER_AUTH_URL` dans les
+variables d'environnement Vercel, puis applique les migrations sur la base Neon
+de production avant de servir l'application.
