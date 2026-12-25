@@ -1,0 +1,2 @@
+ALTER TABLE "app_notifications" ADD COLUMN "link" varchar(500);--> statement-breakpoint
+CREATE INDEX "app_notifications_user_read_created_idx" ON "app_notifications" USING btree ("user_id","is_read","created_at");

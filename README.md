@@ -1,36 +1,22 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AniBudget Web
 
-## Getting Started
+Interface web en Next.js et TypeScript, base PostgreSQL sur Neon et accès aux données avec Drizzle ORM. Les pages s’inspirent des écrans mobiles du projet `C:\PROJET BUDGET`, sans réutiliser son interface React Native ni son backend Laravel.
 
-First, run the development server:
+## Configuration locale
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. Duplique `.env.example` vers `.env` et renseigne les variables. `DATABASE_URL` doit être l’URL de connexion Neon avec SSL activé. Pour générer les conseils personnalisés, ajoute une clé API OpenAI dans `OPENAI_API_KEY`; `OPENAI_MODEL` est facultatif. Garde `.env` privé; il est ignoré par Git.
+2. Installe les dépendances avec `npm install`.
+3. Applique les migrations avec `npm run db:migrate`.
+4. Lance l’interface avec `npm run dev`.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Schéma et migrations
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Le schéma métier s’appuie sur les migrations mobiles : paramètres, catégories, budgets mensuels, lignes par catégorie, projets, périodes, notifications et recommandations. L’authentification web utilise Better Auth.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Pour modifier le schéma, édite `src/db/schema.ts` ou `src/db/auth-schema.ts`, puis crée une migration avec `npm run db:generate`. Relis le SQL sous `drizzle/` avant de l’appliquer avec `npm run db:migrate`. N’utilise pas `drizzle-kit push` sur une base avec des données.
 
-## Learn More
+La page racine présente l’écran de démarrage AniBudget quand la personne n’est pas connectée. Après connexion, elle ouvre le tableau de bord. Les pages Budget, Projets, Historique et Profil lisent les données du compte connecté. Inscription et Connexion utilisent Better Auth; budgets, catégories, projets, périodes et préférences sont enregistrés dans Neon.
 
-To learn more about Next.js, take a look at the following resources:
+## Déploiement Vercel
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Configure `DATABASE_URL`, `BETTER_AUTH_SECRET` et `BETTER_AUTH_URL` dans les variables d’environnement Vercel avant le déploiement. Applique les migrations à la base Neon de production avant de servir l’application.
