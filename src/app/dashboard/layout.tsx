@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { House, PieChart, Shield, User, Wallet } from "lucide-react";
+import { House, PieChart, User, Wallet } from "lucide-react";
 import { GoalTarget as Target } from "@/components/ui/goal-target";
 import { Spinner } from "@/components/ui/spinner";
 import { PeriodProvider } from "@/context/period-context";
@@ -20,7 +20,6 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [ready, setReady] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
 
   // Pas de session = retour à la connexion (adapte "/login" si ta route est différente)
   useEffect(() => {
@@ -28,7 +27,6 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       .then((r) => r.json())
       .then((s) => {
         if (!s?.user) { router.replace("/login"); return; }
-        setIsAdmin(s.user.role === "admin");
         setReady(true);
       })
       .catch(() => router.replace("/login"));
@@ -42,9 +40,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     : pathname.startsWith("/dashboard/budget-history")
     ? "/dashboard/profile"
     : TABS.find((t) => pathname === t.href || pathname.startsWith(`${t.href}/`))?.href;
-  const visibleTabs = isAdmin
-    ? [...TABS, { href: "/admin", label: "Admin", Icon: Shield }]
-    : TABS;
+  const visibleTabs = TABS;
 
   return (
     <div className="min-h-screen bg-[#F5F7F6] pb-24 dark:bg-[#0F0F0F]">

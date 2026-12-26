@@ -50,6 +50,20 @@
       "when": 1797957086404,
       "tag": "0006_cooing_nick_fury",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798244208411,
+      "tag": "0007_empty_starhawk",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798245425593,
+      "tag": "0008_happy_doctor_octopus",
+      "breakpoints": true
     }
   ]
 }

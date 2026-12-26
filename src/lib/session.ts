@@ -1,9 +1,26 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { eq } from "drizzle-orm";
 import { auth } from "@/lib/auth";
+import { db } from "@/db";
+import { session, user } from "@/db/auth-schema";
 
 export async function getCurrentSession() {
-  return auth.api.getSession({ headers: await headers() });
+  const sessionData = await auth.api.getSession({ headers: await headers() });
+  const currentUser = sessionData?.user;
+  if (!sessionData || !currentUser) return sessionData;
+
+  // Un compte désactivé par l'administration ne doit plus avoir de session active.
+  const [account] = await db
+    .select({ isActive: user.isActive })
+    .from(user)
+    .where(eq(user.id, currentUser.id))
+    .limit(1);
+  if (account && !account.isActive) {
+    await db.delete(session).where(eq(session.userId, currentUser.id));
+    return null;
+  }
+  return sessionData;
 }
 
 export async function requireUser() {

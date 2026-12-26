@@ -1,5 +1,4 @@
 import { betterAuth } from "better-auth";
-import { admin } from "better-auth/plugins";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
@@ -74,12 +73,6 @@ export const auth = betterAuth({
     }),
   },
   plugins: [
-    admin({
-      defaultRole: "user",
-      adminRoles: ["admin"],
-      bannedUserMessage:
-        "Votre compte a été désactivé. Contactez l’administrateur AniBudget.",
-    }),
     nextCookies(), // doit rester le dernier plugin
   ],
 });

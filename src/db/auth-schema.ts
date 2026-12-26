@@ -11,16 +11,13 @@ export const user = pgTable("user", {
   lastName: text("last_name").notNull(),
   username: varchar("username", { length: 50 }).notNull().unique(),
   isActive: boolean("is_active").notNull().default(true),
-  role: text("role").notNull().default("user"),
-  banned: boolean("banned").notNull().default(false),
-  banReason: text("ban_reason"),
-  banExpires: timestamp("ban_expires"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  deactivatedAt: timestamp("deactivated_at"),
   updatedAt: timestamp("updated_at")
     .notNull()
     .defaultNow()
     .$onUpdate(() => new Date()),
-});
+}, (t) => [index("user_created_at_idx").on(t.createdAt)]);
 
 export const session = pgTable(
   "session",
@@ -35,7 +32,6 @@ export const session = pgTable(
       .$onUpdate(() => new Date()),
     ipAddress: text("ip_address"),
     userAgent: text("user_agent"),
-    impersonatedBy: text("impersonated_by"),
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
