@@ -36,8 +36,8 @@ function Donut({ items, total, month, year }: { items: { name: string; amount: n
   const radius = (size - stroke) / 2;
   const circumference = 2 * Math.PI * radius;
   let offset = 0;
-  return <div className="relative grid size-[140px] shrink-0 place-items-center">
-    <svg viewBox={`0 0 ${size} ${size}`} className="absolute inset-0 -rotate-90">
+  return <div className="relative grid size-[140px] shrink-0 place-items-center justify-self-center">
+    <svg viewBox={`0 0 ${size} ${size}`} className="absolute inset-0 -rotate-90" aria-hidden="true">
       <circle cx={size / 2} cy={size / 2} r={radius} fill="none" strokeWidth={stroke} className="stroke-slate-200 dark:stroke-white/10" />
       {items.map((item, index) => {
         const length = total > 0 ? item.amount / total * circumference : 0;
@@ -318,12 +318,12 @@ export default function StatisticsPage() {
             </span>}
           </div>
 
-          {categories.length ? <div className="mt-5 flex items-center gap-4">
+          {categories.length ? <div className="mt-5 grid min-w-0 grid-cols-1 items-center gap-5 sm:grid-cols-[140px_minmax(0,1fr)]">
             <Donut items={donutItems} total={total} month={MONTHS[selMonth - 1]} year={selYear} />
-            <ul className="grid min-w-0 flex-1 gap-2.5">{donutItems.map((item) => <li key={item.name} className="flex items-center gap-2">
+            <ul className="grid min-w-0 gap-2.5">{donutItems.map((item) => <li key={item.name} className="grid min-w-0 grid-cols-[10px_minmax(0,1fr)_auto] items-center gap-2">
               <span className="size-2.5 shrink-0 rounded-full" style={{ background: item.color }} />
-              <span className="min-w-0 flex-1"><span className="block truncate text-xs font-bold text-[#0B2239] dark:text-white">{item.name}</span><span className="block text-[10px] font-semibold text-slate-400">{formatAmount(item.amount)} FCFA</span></span>
-              <strong className="text-xs font-extrabold text-[#0B2239] dark:text-white">{total ? Math.round(item.amount / total * 100) : 0} %</strong>
+              <span className="min-w-0"><span className="block break-words text-xs font-bold text-[#0B2239] dark:text-white">{item.name}</span><span className="block text-[10px] font-semibold text-slate-400">{formatAmount(item.amount)} FCFA</span></span>
+              <strong className="whitespace-nowrap text-right text-xs font-extrabold text-[#0B2239] dark:text-white">{total ? Math.round(item.amount / total * 100) : 0} %</strong>
             </li>)}</ul>
           </div> : <p className="py-8 text-center text-sm text-slate-500">Aucune dépense planifiée pour ce budget.</p>}
 
