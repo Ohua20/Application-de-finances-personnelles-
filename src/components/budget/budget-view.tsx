@@ -1,7 +1,7 @@
 import { CheckCircle2, PiggyBank, Pencil, Trash2, Wallet } from "lucide-react";
 import type { BudgetDetail } from "@/types/budget";
 import { formatAmount } from "@/lib/home-utils";
-import { resolveIconKey } from "@/lib/budget-utils";
+import { budgetCategoryLabel, resolveIconKey } from "@/lib/budget-utils";
 import { btn, tone, ui } from "@/lib/home-styles";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { HistoryLink } from "./history-link";
@@ -77,7 +77,7 @@ export function BudgetView({ budget, monthLabel, onEdit }: { budget: BudgetDetai
                   <span className={`mr-3 flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${ui.accentSoft} ${ui.accentText}`}>
                     <CategoryIcon name={resolveIconKey(item.category)} />
                   </span>
-                  <span className={`flex-1 truncate text-sm font-bold ${ui.text}`}>{item.category.name}</span>
+                  <span className={`min-w-0 flex-1 break-words text-sm font-bold ${ui.text}`}>{budgetCategoryLabel(item.category.name)}</span>
                   <span className="text-right">
                     <span className={`block text-sm font-extrabold ${ui.text}`}>{formatAmount(amount)} FCFA</span>
                     <span className={`block text-[11.5px] font-semibold ${ui.body}`}>{salary > 0 ? Math.round((amount / salary) * 100) : 0}% du salaire</span>

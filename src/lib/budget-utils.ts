@@ -1,6 +1,10 @@
 import type { BudgetItem, Slice } from "@/types/budget";
 import { formatAmount } from "@/lib/home-utils";
 
+export function budgetCategoryLabel(name: string) {
+  return /^sant[eé]$/i.test(name.trim()) ? "Épargne santé" : name;
+}
+
 export const FIRST_AVAILABLE_YEAR = 2023;
 
 export const ICON_CHOICES = [

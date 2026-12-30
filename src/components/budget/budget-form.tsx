@@ -5,7 +5,7 @@ import { Calculator, Check, Lightbulb, Pencil, PlusCircle, RefreshCw, Save, Tras
 import type { Category } from "@/types/budget";
 import { api } from "@/lib/api";
 import { formatAmount } from "@/lib/home-utils";
-import { ICON_CHOICES, getCategoryTip, resolveIconKey } from "@/lib/budget-utils";
+import { ICON_CHOICES, budgetCategoryLabel, getCategoryTip, resolveIconKey } from "@/lib/budget-utils";
 import { btn, tone, ui } from "@/lib/home-styles";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { EditFieldDialog, ErrorDialog, ResultDialog } from "./dialogs";
@@ -184,10 +184,10 @@ export function BudgetForm(p: Props) {
               <span className={`mb-2.5 flex h-[42px] w-[42px] items-center justify-center rounded-full border-[1.5px] ${ui.accentSoft} ${ui.accentRing} ${ui.accentText}`}>
                 <CategoryIcon name={resolveIconKey(cat)} size={21} />
               </span>
-              <p className={`mb-2 truncate text-sm font-extrabold ${ui.text}`}>{cat.name}</p>
+              <p className={`mb-2 text-sm font-extrabold ${ui.text}`}>{budgetCategoryLabel(cat.name)}</p>
               <button
                 type="button"
-                onClick={() => startEditing({ type: "category", id: cat.id, info: { name: cat.name, tip } })}
+                onClick={() => startEditing({ type: "category", id: cat.id, info: { name: budgetCategoryLabel(cat.name), tip } })}
                 className={`flex h-11 w-full items-center rounded-[14px] border px-2.5 text-left ${ui.inputSolid} ${filled ? `border-[1.5px] ${tone.ok.border}` : ui.border}`}
               >
                 <span className={`min-w-0 flex-1 truncate text-[15px] font-extrabold ${filled ? tone.ok.text : "opacity-40 " + ui.text}`}>

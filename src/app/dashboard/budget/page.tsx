@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, PlusCircle, Wallet, X } from "lucide-react";
+import { CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, History, PlusCircle, Wallet, X } from "lucide-react";
+import { Dialog } from "@/components/ui/dialog";
+import { btn, ui } from "@/lib/home-styles";
 import type { Budget, BudgetDetail, Category } from "@/types/budget";
 import { api } from "@/lib/api";
 import { MONTH_NAMES } from "@/lib/home-utils";
@@ -118,6 +120,7 @@ export default function BudgetPage() {
   const month = selMonth;
   const year = selYear;
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [savedPrompt, setSavedPrompt] = useState<"created" | "updated" | null>(null);
   const monthLabel = `${MONTH_NAMES[month - 1]} ${year}`;
 
   // Chargement unique : démarrage, changement de mois, après enregistrement
@@ -157,7 +160,7 @@ export default function BudgetPage() {
 
   const handleSaved = async (isEdit: boolean) => {
     await load(month, year);
-    router.push(`/dashboard/budget-history?saved=${isEdit ? "updated" : "created"}&month=${month}&year=${year}`);
+    setSavedPrompt(isEdit ? "updated" : "created");
   };
 
   if (mode === "loading") return <Spinner />;
@@ -173,6 +176,23 @@ export default function BudgetPage() {
 
   return (
     <main className="min-h-screen bg-[#F5F7F6] px-5 pb-8 pt-7 dark:bg-[#0F0F0F]">
+      <Dialog open={savedPrompt !== null} onClose={() => setSavedPrompt(null)}>
+        <div className={`mx-auto mb-3 grid size-16 place-items-center rounded-full ${ui.accentSoft} ${ui.accentText}`}>
+          <CheckCircle2 size={32} />
+        </div>
+        <h2 className={`text-center text-xl font-extrabold ${ui.text}`}>Budget enregistré</h2>
+        <p className={`mb-5 mt-2 text-center text-sm font-semibold ${ui.body}`}>
+          Voulez-vous être dirigé vers l’historique des budgets ?
+        </p>
+        <div className="flex gap-3">
+          <button type="button" className={`${btn.base} ${btn.primary}`} onClick={() => {
+            const saved = savedPrompt;
+            setSavedPrompt(null);
+            router.push(`/dashboard/budget-history?saved=${saved}&month=${month}&year=${year}`);
+          }}><History size={18} /> Oui</button>
+          <button type="button" className={`${btn.base} ${btn.secondary}`} onClick={() => setSavedPrompt(null)}>Non</button>
+        </div>
+      </Dialog>
       <div className="mx-auto max-w-3xl">
         <header className="mb-5">
           <div className="flex items-start justify-between gap-3">
