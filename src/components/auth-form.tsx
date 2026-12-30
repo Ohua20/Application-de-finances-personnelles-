@@ -304,9 +304,7 @@ export function AuthForm({ mode, notice }: { mode: "login" | "register"; notice?
       } else {
         const result = await authClient.signIn.email({ email, password: form.password });
         if (result.error) {
-          setErrors(result.error.code === "EMAIL_NOT_VERIFIED"
-            ? { general: "Un lien de vérification vient de t’être envoyé. Ouvre-le dans ce navigateur, puis reconnecte-toi." }
-            : {});
+          setErrors({});
           setShowErrorOverlay(true);
           return;
         }
@@ -465,7 +463,7 @@ export function AuthForm({ mode, notice }: { mode: "login" | "register"; notice?
 
       {showSuccess && isRegister && (
         <SuccessOverlay title="Inscription réussie !">
-            Vérifie ton adresse avec le lien reçu par e-mail dans ce navigateur.<br />Tu vas être redirigé vers la connexion…
+            Ton compte a été créé.<br />Tu vas être redirigé vers la connexion…
         </SuccessOverlay>
       )}
       {showSuccess && !isRegister && (

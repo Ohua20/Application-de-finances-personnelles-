@@ -8,7 +8,6 @@ import * as authSchema from "@/db/auth-schema";
 import { createNotification } from "@/lib/notifications";
 import { isPasswordAllowed } from "@/lib/password-reset";
 import { authSecurityConfig } from "@/lib/auth-security-config";
-import { sendEmail } from "@/lib/email";
 
 export const auth = betterAuth({
   ...authSecurityConfig(),
@@ -16,24 +15,9 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     autoSignIn: false,
-    requireEmailVerification: true,
+    requireEmailVerification: false,
     minPasswordLength: 8,
     maxPasswordLength: 128,
-  },
-  emailVerification: {
-    sendOnSignUp: true,
-    sendOnSignIn: true,
-    autoSignInAfterVerification: false,
-    expiresIn: 3600,
-    sendVerificationEmail: async ({ user, url }) => {
-      const safeUrl = url.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-      const sent = await sendEmail({
-        to: user.email,
-        subject: "Vérifie ton adresse AniBudget",
-        html: `<p>Pour vérifier ton adresse e-mail, ouvre ce lien dans le navigateur utilisé pour te connecter.</p><p><a href="${safeUrl}">Vérifier mon adresse</a></p><p>Si tu n’as pas demandé cette vérification, ignore ce message.</p>`,
-      });
-      if (!sent.ok) throw new Error("Verification email unavailable");
-    },
   },
   user: {
     additionalFields: {

@@ -5,9 +5,7 @@
 - Définir `BETTER_AUTH_URL` à l’origine HTTPS publique exacte de chaque application.
 - Utiliser deux secrets `BETTER_AUTH_SECRET` distincts et aléatoires, d’au moins 32 caractères. Leur rotation invalide les sessions et codes concernés.
 - Configurer SMTP pour l’administration et SMTP ou Resend pour les utilisateurs. Les codes ne sont jamais écrits dans les journaux.
-- Les utilisateurs doivent vérifier leur adresse e-mail avant de se connecter. Le lien doit être ouvert dans le navigateur utilisé pour l’inscription ou la connexion. Les comptes existants non vérifiés devront se reconnecter pour recevoir ce lien.
-- Si une adresse a déjà été inscrite par une autre personne, son propriétaire peut utiliser « Mot de passe oublié » puis se connecter pour vérifier son adresse.
-- Masquer les paramètres de requête des journaux du proxy, notamment les jetons des liens de vérification.
+- L’inscription et la connexion utilisent l’adresse e-mail et le mot de passe sans envoyer de message. L’adresse n’est pas vérifiée. Le service d’envoi reste nécessaire pour la réinitialisation du mot de passe.
 - Sur Vercel, l’application utilise l’en-tête IP de la plateforme. Sur un autre hébergement, définir `TRUSTED_CLIENT_IP_HEADER` uniquement si le proxy remplace cet en-tête et bloque l’accès direct à l’application. Sans cet en-tête, les limites IP sont partagées entre les visiteurs.
 - Appliquer les migrations web avec `npm run db:migrate`. Les deux rôles doivent disposer de SELECT, INSERT, UPDATE et DELETE sur `public.security_rate_limits`. L’administration doit également conserver les droits nécessaires sur ses tables.
 - Exécuter `node scripts/check-security-config.mjs` dans chaque application avec son environnement configuré. Le script vérifie les droits en lecture seule et masque les secrets.
