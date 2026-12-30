@@ -12,11 +12,13 @@ export async function getCurrentSession() {
 
   // Un compte désactivé par l'administration ne doit plus avoir de session active.
   const [account] = await db
-    .select({ isActive: user.isActive })
+    .select({ isActive: user.isActive, deactivatedAt: user.deactivatedAt, emailVerified: user.emailVerified })
     .from(user)
     .where(eq(user.id, currentUser.id))
     .limit(1);
-  if (account && !account.isActive) {
+  if (!account) return null;
+  if (!account.emailVerified) return null;
+  if (!account.isActive || account.deactivatedAt) {
     await db.delete(session).where(eq(session.userId, currentUser.id));
     return null;
   }

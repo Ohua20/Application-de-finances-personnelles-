@@ -118,7 +118,7 @@ export async function createProject(formData: FormData) {
   const start = getToday();
   const targetDate = parsed.data.targetDate ? new Date(`${parsed.data.targetDate}T00:00:00`) : new Date(start);
   if (!parsed.data.targetDate && parsed.data.durationMonths) targetDate.setMonth(targetDate.getMonth() + parsed.data.durationMonths);
-  if (Number.isNaN(targetDate.getTime()) || targetDate <= start) redirect("/projects?error=date");
+  if (Number.isNaN(targetDate.getTime()) || targetDate <= start || targetDate > addMonthsClamped(start, 120)) redirect("/projects?error=date");
 
   const months = Math.min(32767, monthsBetween(start, targetDate));
   const periods = parsed.data.periodType === "weekly"
@@ -232,7 +232,7 @@ export async function updateProfile(formData: FormData) {
   const firstName = String(formData.get("firstName") ?? "").trim();
   const lastName = String(formData.get("lastName") ?? "").trim();
   const username = String(formData.get("username") ?? "").trim();
-  if (!firstName || !lastName || !/^[a-zA-Z0-9_.]{3,50}$/.test(username)) redirect("/profile?error=invalid");
+  if (!firstName || !lastName || firstName.length > 100 || lastName.length > 100 || !/^[a-zA-Z0-9_.]{3,50}$/.test(username)) redirect("/profile?error=invalid");
 
   const duplicate = await db.select({ id: user.id }).from(user)
     .where(and(sql`lower(${user.username}) = lower(${username})`, sql`${user.id} <> ${session.user.id}`)).limit(1);

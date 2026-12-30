@@ -65,6 +65,7 @@ export default function ProfilePage() {
 
   const [showLogout, setShowLogout] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [logoutError, setLogoutError] = useState("");
   const [showInfo, setShowInfo] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
@@ -95,15 +96,18 @@ export default function ProfilePage() {
 
   useEffect(() => { load(); }, [load]);
 
-  // Déconnexion : appel à l'API (Better Auth), puis retour à la connexion dans tous les cas
+  // Le serveur enregistre la date avant de renvoyer la réponse de déconnexion.
   const logout = async () => {
     setLoggingOut(true);
+    setLogoutError("");
     try {
-      await api("/auth/sign-out", { method: "POST", body: "{}" });
-    } catch (e) {
-      console.log("Erreur déconnexion:", e);
-    } finally {
+      const result = await api("/auth/sign-out", { method: "POST", body: "{}" });
+      if (!result.ok) throw new Error();
       router.replace("/login");
+    } catch {
+      setLogoutError("Impossible de vous déconnecter. Réessayez.");
+    } finally {
+      setLoggingOut(false);
     }
   };
 
@@ -136,7 +140,7 @@ export default function ProfilePage() {
 
   return (
     <main className="min-h-screen bg-[#F5F7F6] px-5 pb-8 pt-7 dark:bg-[#0F0F0F]">
-      <LogoutDialog open={showLogout} loading={loggingOut} onCancel={() => setShowLogout(false)} onConfirm={logout} />
+      <LogoutDialog open={showLogout} loading={loggingOut} error={logoutError} onCancel={() => { setShowLogout(false); setLogoutError(""); }} onConfirm={logout} />
       <EditProfileDialog
         open={showInfo}
         initial={{ lastName: user.lastName, firstName: user.firstName, username: user.username, email: user.email }}

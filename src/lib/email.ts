@@ -5,11 +5,6 @@ import nodemailer from "nodemailer";
 
 type SendEmailInput = { to: string; subject: string; html: string };
 
-const devLog = (to: string, subject: string, html: string) => {
-  console.log(`[email:dev] To=${to} | Subject=${subject}\n${html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim()}`);
-  return { ok: true, dev: true };
-};
-
 async function sendViaSmtp({ to, subject, html }: SendEmailInput) {
   const transporter = nodemailer.createTransport({
     host: process.env.SMTP_HOST ?? "smtp.gmail.com",
@@ -46,7 +41,6 @@ async function sendViaResend({ to, subject, html }: SendEmailInput) {
 }
 
 export async function sendEmail(input: SendEmailInput): Promise<{ ok: boolean; dev?: boolean }> {
-  const { to, subject, html } = input;
   try {
     if (process.env.SMTP_USER && process.env.SMTP_PASS) {
       await sendViaSmtp(input);
@@ -56,9 +50,10 @@ export async function sendEmail(input: SendEmailInput): Promise<{ ok: boolean; d
       await sendViaResend(input);
       return { ok: true };
     }
-    return devLog(to, subject, html);
-  } catch (e) {
-    console.error("[email] Échec envoi :", e);
+    console.error("[email] Service d’envoi non configuré.");
+    return { ok: false };
+  } catch {
+    console.error("[email] Échec envoi.");
     return { ok: false };
   }
 }

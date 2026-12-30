@@ -2,6 +2,11 @@
   "name": "anibudget-web",
   "version": "0.1.0",
   "private": true,
+  "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "^0.25.12"
+    }
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",

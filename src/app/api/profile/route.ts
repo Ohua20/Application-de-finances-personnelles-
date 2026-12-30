@@ -27,7 +27,7 @@ export async function PUT(req: Request) {
   const firstName = String(body.firstname ?? "").trim();
   const username = String(body.username ?? "").trim();
 
-  if (!lastName || !firstName || !username) {
+  if (!lastName || !firstName || !username || lastName.length > 100 || firstName.length > 100) {
     return badRequest("Le nom, le prénom et le pseudo sont obligatoires.");
   }
   if (!/^[a-zA-Z0-9_.]{3,50}$/.test(username)) {

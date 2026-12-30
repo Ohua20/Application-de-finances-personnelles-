@@ -31,7 +31,7 @@ export async function POST(req: Request) {
   const periodType = String(body.period_type ?? "monthly");
 
   if (!name || name.length > 100) return badRequest("Donne un nom à ton projet.");
-  if (!Number.isFinite(target) || target <= 0) return badRequest("Indique le montant à atteindre.");
+  if (!Number.isFinite(target) || target <= 0 || target > 9999999999) return badRequest("Montant cible invalide.");
   if (!["weekly", "monthly", "yearly"].includes(periodType)) return badRequest("Période invalide.");
   if (!Number.isInteger(months) || months < 1 || months > 120) return badRequest("Durée invalide.");
 

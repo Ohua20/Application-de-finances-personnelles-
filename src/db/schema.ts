@@ -28,6 +28,13 @@ export const recommendationType = pgEnum("recommendation_type", ["alerte", "cons
 export const settingsTheme = pgEnum("settings_theme", ["light", "dark", "system"]);
 export const periodType = pgEnum("period_type", ["weekly", "monthly", "yearly"]);
 
+// Compteurs partagés entre instances pour les limites de sécurité.
+export const securityRateLimits = pgTable("security_rate_limits", {
+  key: text("key").primaryKey(),
+  hits: smallint("hits").notNull(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+}, (t) => [index("security_rate_limits_expiry_idx").on(t.expiresAt)]);
+
 export const userSettings = pgTable(
   "user_settings",
   {

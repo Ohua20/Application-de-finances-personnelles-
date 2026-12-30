@@ -1,62 +1,43 @@
-import { and, eq, desc, isNull } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, lt, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { passwordResetCodes, passwordResetTokens } from "@/db/schema";
-import {
-  MAX_CODE_ATTEMPTS, TOKEN_TTL_MS, generateToken, hashEquals, sha256,
-} from "@/lib/password-reset";
+import { passwordResetCodes } from "@/db/schema";
+import { MAX_CODE_ATTEMPTS, TOKEN_TTL_MS, generateToken, hashEquals, sha256 } from "@/lib/password-reset";
+import { rateLimit } from "@/lib/security-rate-limit";
+import { readLimitedJson } from "@/lib/limited-json";
 
 export async function POST(req: Request) {
+  const fail = () => Response.json({ ok: false, message: "Code invalide ou expiré. Demande un nouveau code." }, { status: 400 });
+  const body = await readLimitedJson(req);
+  const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+  const code = typeof body?.code === "string" ? body.code.trim() : "";
+  if (email.length > 255 || !/^\S+@\S+\.\S+$/.test(email) || !/^\d{6}$/.test(code)) return fail();
+  const limited = await rateLimit(req, "reset-verify", email, 10, 900);
+  if (limited) return limited;
   try {
-  const body = await req.json().catch(() => ({}));
-  const email = String(body.email ?? "").trim().toLowerCase();
-  const code = String(body.code ?? "").trim();
-
-  const fail = (message: string, status = 400) => Response.json({ ok: false, message }, { status });
-  if (!/^\S+@\S+\.\S+$/.test(email) || !/^\d{6}$/.test(code)) {
-    return fail("Code invalide. Vérifie les 6 chiffres reçus par e-mail.");
-  }
-
-  // Dernier code non consommé pour cet e-mail
-  const [row] = await db
-    .select()
-    .from(passwordResetCodes)
-    .where(and(eq(passwordResetCodes.email, email), isNull(passwordResetCodes.consumedAt)))
-    .orderBy(desc(passwordResetCodes.id))
-    .limit(1);
-
-  if (!row) return fail("Code expiré, clique sur Renvoyer le code.");
-  if (row.attempts >= MAX_CODE_ATTEMPTS) {
-    await db.update(passwordResetCodes).set({ consumedAt: new Date() }).where(eq(passwordResetCodes.id, row.id));
-    return fail("Trop d'essais. Demande un nouveau code.");
-  }
-  if (row.expiresAt.getTime() < Date.now()) {
-    return fail("Code expiré, clique sur Renvoyer le code.");
-  }
-
-  if (!hashEquals(row.codeHash, code)) {
-    const attempts = row.attempts + 1;
-    const exhausted = attempts >= MAX_CODE_ATTEMPTS;
-    await db
-      .update(passwordResetCodes)
-      .set({ attempts, ...(exhausted ? { consumedAt: new Date() } : {}) })
-      .where(eq(passwordResetCodes.id, row.id));
-    return fail(exhausted ? "Trop d'essais. Demande un nouveau code." : "Ce code n'est pas bon, essaie encore.");
-  }
-
-  // Code correct : consommation + émission d'un token temporaire (10 min, usage unique)
-  const now = new Date();
-  await db.update(passwordResetCodes).set({ consumedAt: now }).where(eq(passwordResetCodes.id, row.id));
-
-  const token = generateToken();
-  await db.insert(passwordResetTokens).values({
-    email,
-    tokenHash: sha256(token),
-    expiresAt: new Date(now.getTime() + TOKEN_TTL_MS),
-  });
-
-  return Response.json({ ok: true, resetToken: token });
-  } catch (e) {
-    console.error("[password-reset] verify:", e);
-    return Response.json({ ok: false, message: "Une erreur est survenue. Réessaie dans un instant." }, { status: 500 });
+    const [candidate] = await db.select({ id: passwordResetCodes.id }).from(passwordResetCodes)
+      .where(and(eq(passwordResetCodes.email, email), isNull(passwordResetCodes.consumedAt)))
+      .orderBy(desc(passwordResetCodes.id)).limit(1);
+    if (!candidate) return fail();
+    const [row] = await db.update(passwordResetCodes)
+      .set({ attempts: sql`${passwordResetCodes.attempts} + 1` })
+      .where(and(eq(passwordResetCodes.id, candidate.id), isNull(passwordResetCodes.consumedAt),
+        gt(passwordResetCodes.expiresAt, new Date()), lt(passwordResetCodes.attempts, MAX_CODE_ATTEMPTS))).returning();
+    if (!row || !hashEquals(row.codeHash, email, code)) return fail();
+    const token = generateToken();
+    const result = await db.execute(sql`
+      with consumed as (
+        update password_reset_codes set consumed_at = now()
+        where id = ${row.id} and consumed_at is null and expires_at > now()
+        returning email
+      )
+      insert into password_reset_tokens (email, token_hash, expires_at)
+      select email, ${sha256(token)}, now() + ${TOKEN_TTL_MS} * interval '1 millisecond' from consumed
+      returning id
+    `);
+    if (!result.rows.length) return fail();
+    return Response.json({ ok: true, resetToken: token }, { headers: { "Cache-Control": "no-store" } });
+  } catch {
+    console.error("[password-reset] verify failed");
+    return Response.json({ ok: false, message: "Service temporairement indisponible." }, { status: 503 });
   }
 }

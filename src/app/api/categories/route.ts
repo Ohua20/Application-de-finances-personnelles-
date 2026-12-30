@@ -32,6 +32,7 @@ export async function POST(req: Request) {
   const name = String(body.name ?? "").trim();
   const icon = String(body.icon ?? "").trim() || null;
   if (!name || name.length > 100) return badRequest("Le nom de la catégorie est requis.");
+  if (icon && icon.length > 100) return badRequest("Icône invalide.");
 
   const [created] = await db
     .insert(expenseCategories)

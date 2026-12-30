@@ -13,6 +13,7 @@ export const user = pgTable("user", {
   isActive: boolean("is_active").notNull().default(true),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   deactivatedAt: timestamp("deactivated_at"),
+  lastLoggedOutAt: timestamp("last_logged_out_at"),
   updatedAt: timestamp("updated_at")
     .notNull()
     .defaultNow()

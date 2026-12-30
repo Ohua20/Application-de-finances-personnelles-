@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { budgets, budgetItems } from "@/db/schema";
 import { apiUser, badRequest, budgetDetail, unauthorized } from "@/lib/api-server";
 import { createNotification } from "@/lib/notifications";
+import { allowedBudgetItems, MAX_MONEY, parseBudgetItems } from "@/lib/budget-validation";
 
 const serializeBudget = (b: typeof budgets.$inferSelect) => ({
   id: b.id,
@@ -23,21 +24,6 @@ export async function GET() {
   return Response.json({ budgets: rows.map(serializeBudget) });
 }
 
-type ItemInput = { category_id?: number; amount?: number };
-
-function parseItems(raw: unknown): { category_id: number; amount: number }[] | null {
-  if (!Array.isArray(raw)) return null;
-  const items: { category_id: number; amount: number }[] = [];
-  for (const it of raw as ItemInput[]) {
-    const categoryId = Number(it?.category_id);
-    const amount = Number(it?.amount);
-    if (!Number.isSafeInteger(categoryId) || categoryId <= 0) return null;
-    if (!Number.isFinite(amount) || amount < 0 || amount > 9999999999) return null;
-    if (amount > 0) items.push({ category_id: categoryId, amount });
-  }
-  return items;
-}
-
 export async function POST(req: Request) {
   const user = await apiUser();
   if (!user) return unauthorized();
@@ -46,12 +32,13 @@ export async function POST(req: Request) {
   const month = Number(body.month);
   const year = Number(body.year);
   const salary = Number(body.monthly_salary);
-  const items = parseItems(body.items);
+  const items = parseBudgetItems(body.items);
 
   if (!Number.isInteger(month) || month < 1 || month > 12) return badRequest("Mois invalide.");
   if (!Number.isInteger(year) || year < 2020 || year > 2100) return badRequest("Année invalide.");
-  if (!Number.isFinite(salary) || salary <= 0) return badRequest("Le salaire mensuel est obligatoire.");
+  if (!Number.isFinite(salary) || salary <= 0 || salary > MAX_MONEY) return badRequest("Salaire mensuel invalide.");
   if (!items || items.length === 0) return badRequest("Renseigne au moins une dépense.");
+  if (!await allowedBudgetItems(items, user.id)) return badRequest("Catégorie invalide.");
 
   const [budget] = await db
     .insert(budgets)
@@ -62,10 +49,10 @@ export async function POST(req: Request) {
     })
     .returning({ id: budgets.id });
 
-  await db.delete(budgetItems).where(eq(budgetItems.budgetId, budget.id));
-  await db.insert(budgetItems).values(
-    items.map((i) => ({ budgetId: budget.id, categoryId: i.category_id, amount: i.amount })),
-  );
+  await db.batch([
+    db.delete(budgetItems).where(eq(budgetItems.budgetId, budget.id)),
+    db.insert(budgetItems).values(items.map((i) => ({ budgetId: budget.id, categoryId: i.categoryId, amount: i.amount }))),
+  ]);
 
   // Alerte « dépenses = salaire » (once par mois budgété, dédoublonnée)
   const totalPlanned = items.reduce((sum, i) => sum + i.amount, 0);

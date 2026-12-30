@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 type BudgetInput = {
   month: number;
   year: number;
@@ -130,17 +132,21 @@ function buildUserPayload(input: BudgetInput) {
   });
 }
 
+const reportText = z.string().min(1).max(3000);
+const reportPoint = z.object({ title: reportText, detail: reportText });
+const reportSchema = z.object({
+  title: reportText, summary: reportText, diagnosis: reportText,
+  strengths: z.array(reportPoint).min(1).max(3),
+  attentionPoints: z.array(reportPoint).min(1).max(3),
+  actionPlan: z.array(reportPoint.extend({ targetAmount: z.number().finite().nonnegative(), timeframe: reportText })).length(3),
+  method: z.object({ title: reportText, explanation: reportText, steps: z.array(reportText).min(3).max(5) }),
+});
 function parseReport(text: string, input: BudgetInput): BudgetAdviceReport {
-  const report = JSON.parse(text) as BudgetAdviceReport;
-  if (
-    !report.title || !report.summary || !report.diagnosis ||
-    !Array.isArray(report.actionPlan) || report.actionPlan.length !== 3 ||
-    !report.method || !Array.isArray(report.method.steps) ||
-    report.actionPlan.some((action) => !Number.isFinite(action.targetAmount) || action.targetAmount < 0 || action.targetAmount > input.salary)
-  ) {
+  const parsed = reportSchema.safeParse(JSON.parse(text));
+  if (!parsed.success || parsed.data.actionPlan.some((action) => action.targetAmount > input.salary)) {
     throw new Error("AI_INVALID_REPORT");
   }
-  return report;
+  return parsed.data;
 }
 
 // ───────── Google Gemini (prioritaire si GEMINI_API_KEY est définie) ─────────

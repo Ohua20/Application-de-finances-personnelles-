@@ -67,8 +67,8 @@ const Actions = ({ onCancel, submitting, disabled, children }: { onCancel: () =>
 );
 
 // ═══ 1. DÉCONNEXION : Oui / Non ═══
-export function LogoutDialog({ open, loading, onCancel, onConfirm }: {
-  open: boolean; loading: boolean; onCancel: () => void; onConfirm: () => void;
+export function LogoutDialog({ open, loading, error, onCancel, onConfirm }: {
+  open: boolean; loading: boolean; error?: string; onCancel: () => void; onConfirm: () => void;
 }) {
   return (
     <Dialog open={open} onClose={loading ? () => {} : onCancel}>
@@ -76,6 +76,7 @@ export function LogoutDialog({ open, loading, onCancel, onConfirm }: {
         <span className={`mb-3.5 flex h-[84px] w-[84px] items-center justify-center rounded-full ${tone.danger.soft} ${tone.danger.fg}`}><LogOut size={40} /></span>
         <h2 className={`mb-2 text-[21px] font-extrabold ${ui.text}`}>Se déconnecter ?</h2>
         <p className={`mb-[22px] text-[14.5px] font-semibold leading-[21px] ${ui.body}`}>Voulez-vous vraiment vous déconnecter de votre compte ?</p>
+        {error && <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-300">{error}</p>}
         <div className="flex w-full gap-3">
           <button className={`${btn.base} ${btn.secondary}`} onClick={onCancel} disabled={loading}>Non</button>
           <button className={`${btn.base} ${btn.danger}`} onClick={onConfirm} disabled={loading}>{loading ? "…" : "Oui"}</button>

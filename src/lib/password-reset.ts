@@ -1,4 +1,5 @@
 import { createHash, randomBytes, randomInt, timingSafeEqual } from "crypto";
+import { securityDigest } from "@/lib/security-rate-limit";
 
 // Règles identiques à l'inscription (cf. passwordChecks dans auth-form.tsx)
 export function isPasswordAllowed(password: string): boolean {
@@ -14,9 +15,10 @@ export function isPasswordAllowed(password: string): boolean {
 
 export const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 
-export const hashEquals = (hash: string, value: string) => {
+export const codeDigest = (email: string, code: string) => securityDigest("reset-code:" + email + ":" + code);
+export const hashEquals = (hash: string, email: string, value: string) => {
   const a = Buffer.from(hash, "utf8");
-  const b = Buffer.from(sha256(value), "utf8");
+  const b = Buffer.from(codeDigest(email, value), "utf8");
   return a.length === b.length && timingSafeEqual(a, b);
 };
 

@@ -1,72 +1,34 @@
-import { headers } from "next/headers";
-import { and, eq, gt, isNull, gte, desc, sql } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { user } from "@/db/auth-schema";
-import { passwordResetCodes } from "@/db/schema";
+import { passwordResetCodes, passwordResetTokens } from "@/db/schema";
 import { sendEmail, passwordCodeEmail } from "@/lib/email";
-import { CODE_TTL_MS, MAX_CODES_PER_HOUR, RESEND_DELAY_MS, generateCode, sha256 } from "@/lib/password-reset";
-
-const NEUTRAL_MESSAGE =
-  "Si cette adresse est liée à un compte, tu vas recevoir un code. Pense à regarder tes spams.";
+import { CODE_TTL_MS, codeDigest, generateCode } from "@/lib/password-reset";
+import { rateLimit } from "@/lib/security-rate-limit";
+import { readLimitedJson } from "@/lib/limited-json";
 
 export async function POST(req: Request) {
-  const body = await req.json().catch(() => ({}));
-  const email = String(body.email ?? "").trim().toLowerCase();
-
-  // Réponse toujours identique, que le compte existe ou non (anti-énumération)
-  const respond = () => Response.json({ ok: true, message: NEUTRAL_MESSAGE });
-
-  if (!/^\S+@\S+\.\S+$/.test(email)) return respond();
-
+  const respond = () => Response.json({ ok: true, message: "Si cette adresse est liée à un compte, tu vas recevoir un code. Pense à regarder tes spams." });
+  const body = await readLimitedJson(req);
+  const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+  if (email.length > 255 || !/^\S+@\S+\.\S+$/.test(email)) return respond();
+  const limited = await rateLimit(req, "reset-request", email, 3, 3600);
+  if (limited) return limited;
+  const cooldown = await rateLimit(req, "reset-cooldown", email, 1, 60);
+  if (cooldown) return cooldown;
   try {
-    const [account] = await db.select({ id: user.id }).from(user).where(eq(user.email, email)).limit(1);
+    const [account] = await db.select({ id: user.id }).from(user)
+      .where(and(eq(user.email, email), eq(user.isActive, true), isNull(user.deactivatedAt))).limit(1);
     if (!account) return respond();
-
-    const hdrs = await headers();
-    const ip = (hdrs.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
-    const now = new Date();
-    const hourAgo = new Date(now.getTime() - 60 * 60 * 1000);
-
-    // Limites : 3 codes/heure par e-mail et par IP, renvoi impossible avant 60 s
-    const [{ count: emailCount }] = await db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(passwordResetCodes)
-      .where(and(eq(passwordResetCodes.email, email), gte(passwordResetCodes.createdAt, hourAgo)));
-    const [{ count: ipCount }] = await db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(passwordResetCodes)
-      .where(and(eq(passwordResetCodes.ip, ip), gte(passwordResetCodes.createdAt, hourAgo)));
-    const [last] = await db
-      .select({ createdAt: passwordResetCodes.createdAt })
-      .from(passwordResetCodes)
-      .where(eq(passwordResetCodes.email, email))
-      .orderBy(desc(passwordResetCodes.id))
-      .limit(1);
-
-    if (emailCount >= MAX_CODES_PER_HOUR || ipCount >= MAX_CODES_PER_HOUR) return respond();
-    if (last && now.getTime() - last.createdAt.getTime() < RESEND_DELAY_MS) return respond();
-
     const code = generateCode();
-
-    // Un nouveau code invalide les précédents
-    await db
-      .update(passwordResetCodes)
-      .set({ consumedAt: now })
-      .where(and(eq(passwordResetCodes.email, email), isNull(passwordResetCodes.consumedAt)));
-
-    await db.insert(passwordResetCodes).values({
-      email,
-      codeHash: sha256(code),
-      expiresAt: new Date(now.getTime() + CODE_TTL_MS),
-      ip,
-    });
-
+    const now = new Date();
+    await db.batch([
+      db.update(passwordResetCodes).set({ consumedAt: now }).where(and(eq(passwordResetCodes.email, email), isNull(passwordResetCodes.consumedAt))),
+      db.update(passwordResetTokens).set({ usedAt: now }).where(and(eq(passwordResetTokens.email, email), isNull(passwordResetTokens.usedAt))),
+      db.insert(passwordResetCodes).values({ email, codeHash: codeDigest(email, code), expiresAt: new Date(now.getTime() + CODE_TTL_MS) }),
+    ]);
     const mail = passwordCodeEmail(code);
     await sendEmail({ to: email, subject: mail.subject, html: mail.html });
-  } catch (e) {
-    // Ne jamais révéler d'erreur interne : la réponse reste neutre
-    console.error("[password-reset] request:", e);
-  }
-
+  } catch { console.error("[password-reset] request failed"); }
   return respond();
 }

@@ -1,65 +1,52 @@
-import { and, eq, desc, isNull } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { db } from "@/db";
-import { account, session, user } from "@/db/auth-schema";
-import { passwordResetCodes, passwordResetTokens } from "@/db/schema";
 import { sendEmail, passwordChangedEmail } from "@/lib/email";
 import { hashPassword } from "better-auth/crypto";
 import { isPasswordAllowed, sha256 } from "@/lib/password-reset";
 import { createNotification } from "@/lib/notifications";
+import { rateLimit } from "@/lib/security-rate-limit";
+import { readLimitedJson } from "@/lib/limited-json";
 
 export async function POST(req: Request) {
-  const body = await req.json().catch(() => ({}));
-  const token = String(body.token ?? "");
-  const password = String(body.password ?? "");
-
-  const fail = (message: string, status = 400) => Response.json({ ok: false, message }, { status });
-
-  if (!token) return fail("Session de réinitialisation invalide. Recommence la procédure.");
-  if (!isPasswordAllowed(password)) {
-    return fail("Le mot de passe doit contenir 8 caractères minimum, une majuscule, une minuscule, un chiffre et un caractère spécial.");
-  }
-
+  const fail = (message: string) => Response.json({ ok: false, message }, { status: 400 });
+  const body = await readLimitedJson(req);
+  const token = typeof body?.token === "string" ? body.token : "";
+  const password = typeof body?.password === "string" ? body.password : "";
+  if (!/^[a-f0-9]{64}$/.test(token)) return fail("Session de réinitialisation invalide.");
+  if (!isPasswordAllowed(password)) return fail("Le mot de passe doit contenir 8 à 128 caractères, une majuscule, une minuscule, un chiffre et un caractère spécial.");
   const tokenHash = sha256(token);
-  const [row] = await db
-    .select()
-    .from(passwordResetTokens)
-    .where(and(eq(passwordResetTokens.tokenHash, tokenHash), isNull(passwordResetTokens.usedAt)))
-    .orderBy(desc(passwordResetTokens.id))
-    .limit(1);
-
-  if (!row || row.expiresAt.getTime() < Date.now()) {
-    return fail("Ce lien a expiré. Recommence la procédure depuis le début.");
+  const limited = await rateLimit(req, "reset-password", tokenHash, 10, 900);
+  if (limited) return limited;
+  try {
+    const valid = await db.execute(sql`select id from password_reset_tokens where token_hash = ${tokenHash} and used_at is null and expires_at > now() limit 1`);
+    if (!valid.rows.length) return fail("Ce lien a expiré. Recommence la procédure.");
+    const hashed = await hashPassword(password);
+    const result = await db.execute(sql`
+      with consumed as (
+        update password_reset_tokens t set used_at = now()
+        where t.token_hash = ${tokenHash} and t.used_at is null and t.expires_at > now()
+          and exists (select 1 from "user" u join "account" a on a.user_id = u.id and a.provider_id = 'credential'
+            where lower(u.email) = t.email and u.is_active = true and u.deactivated_at is null)
+        returning t.email
+      ), updated as (
+        update "account" a set password = ${hashed}, updated_at = now()
+        from "user" u, consumed c
+        where a.user_id = u.id and lower(u.email) = c.email and a.provider_id = 'credential'
+        returning a.user_id
+      ), revoked as (
+        delete from "session" s using updated a where s.user_id = a.user_id returning s.id
+      )
+      select u.id, u.email from "user" u join updated a on a.user_id = u.id
+    `);
+    const row = result.rows[0] as { id: string; email: string } | undefined;
+    if (!row) return fail("Ce lien a expiré. Recommence la procédure.");
+    const mail = passwordChangedEmail();
+    await sendEmail({ to: row.email, subject: mail.subject, html: mail.html }).catch(() => {});
+    await createNotification({ userId: row.id, type: "securite", title: "Mot de passe modifié",
+      message: "Ton mot de passe a été modifié. Si ce n'est pas toi, contacte-nous.", link: "/dashboard/profile" }).catch(() => {});
+    return Response.json({ ok: true });
+  } catch {
+    console.error("[password-reset] reset failed");
+    return Response.json({ ok: false, message: "Service temporairement indisponible." }, { status: 503 });
   }
-
-  const [accountUser] = await db.select().from(user).where(eq(user.email, row.email)).limit(1);
-  if (!accountUser) return fail("Compte introuvable.", 404);
-
-  // Hachage identique à Better Auth (scrypt) → le login fonctionne ensuite
-  const hashed = await hashPassword(password);
-  await db
-    .update(account)
-    .set({ password: hashed, updatedAt: new Date() })
-    .where(and(eq(account.userId, accountUser.id), eq(account.providerId, "credential")));
-
-  // Invalider le token, tous les codes et toutes les sessions existantes
-  const now = new Date();
-  await db.update(passwordResetTokens).set({ usedAt: now }).where(eq(passwordResetTokens.id, row.id));
-  await db
-    .update(passwordResetCodes)
-    .set({ consumedAt: now })
-    .where(and(eq(passwordResetCodes.email, row.email), isNull(passwordResetCodes.consumedAt)));
-  await db.delete(session).where(eq(session.userId, accountUser.id));
-
-  const mail = passwordChangedEmail();
-  await sendEmail({ to: row.email, subject: mail.subject, html: mail.html });
-
-  await createNotification({
-    userId: accountUser.id,
-    type: "securite",
-    title: "Mot de passe modifié",
-    message: "Ton mot de passe a été modifié. Si ce n'est pas toi, contacte-nous.",
-    link: "/dashboard/profile",
-  }).catch(() => {});
-
-  return Response.json({ ok: true });
 }

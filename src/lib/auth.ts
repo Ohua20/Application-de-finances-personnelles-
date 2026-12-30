@@ -6,17 +6,33 @@ import { db } from "@/db";
 import { eq, sql } from "drizzle-orm";
 import * as authSchema from "@/db/auth-schema";
 import { createNotification } from "@/lib/notifications";
+import { isPasswordAllowed } from "@/lib/password-reset";
+import { authSecurityConfig } from "@/lib/auth-security-config";
+import { sendEmail } from "@/lib/email";
 
 export const auth = betterAuth({
+  ...authSecurityConfig(),
   database: drizzleAdapter(db, { provider: "pg", schema: authSchema }),
   emailAndPassword: {
     enabled: true,
     autoSignIn: false,
+    requireEmailVerification: true,
     minPasswordLength: 8,
     maxPasswordLength: 128,
-    sendResetPassword: async ({ user, url }) => {
-      // TODO: brancher un fournisseur d'email (Resend, SMTP…) pour envoyer `url` à user.email.
-      console.log(`[auth] Lien de réinitialisation pour ${user.email} : ${url}`);
+  },
+  emailVerification: {
+    sendOnSignUp: true,
+    sendOnSignIn: true,
+    autoSignInAfterVerification: false,
+    expiresIn: 3600,
+    sendVerificationEmail: async ({ user, url }) => {
+      const safeUrl = url.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+      const sent = await sendEmail({
+        to: user.email,
+        subject: "Vérifie ton adresse AniBudget",
+        html: `<p>Pour vérifier ton adresse e-mail, ouvre ce lien dans le navigateur utilisé pour te connecter.</p><p><a href="${safeUrl}">Vérifier mon adresse</a></p><p>Si tu n’as pas demandé cette vérification, ignore ce message.</p>`,
+      });
+      if (!sent.ok) throw new Error("Verification email unavailable");
     },
   },
   user: {
@@ -43,10 +59,13 @@ export const auth = betterAuth({
   },
   hooks: {
     before: createAuthMiddleware(async (context) => {
+      if (context.path === "/change-password" && !isPasswordAllowed(String(context.body.newPassword ?? ""))) {
+        throw new APIError("BAD_REQUEST", { message: "Le nouveau mot de passe ne respecte pas les règles de sécurité." });
+      }
       if (context.path === "/sign-in/email") {
         const email = String(context.body.email ?? "").trim().toLowerCase();
-        const [account] = await db.select({ isActive: authSchema.user.isActive }).from(authSchema.user).where(eq(authSchema.user.email, email)).limit(1);
-        if (account && !account.isActive) {
+        const [account] = await db.select({ isActive: authSchema.user.isActive, deactivatedAt: authSchema.user.deactivatedAt }).from(authSchema.user).where(eq(authSchema.user.email, email)).limit(1);
+        if (account && (!account.isActive || account.deactivatedAt)) {
           throw new APIError("FORBIDDEN", { message: "Ce compte est désactivé. Contactez l’assistance pour le réactiver." });
         }
         return;
@@ -55,6 +74,11 @@ export const auth = betterAuth({
       const email = String(context.body.email ?? "").trim().toLowerCase();
       const password = String(context.body.password ?? "");
       const username = String(context.body.username ?? "").trim();
+      const firstName = String(context.body.firstName ?? "").trim();
+      const lastName = String(context.body.lastName ?? "").trim();
+      if (!firstName || !lastName || firstName.length > 100 || lastName.length > 100 || email.length > 255) {
+        throw new APIError("BAD_REQUEST", { message: "Nom, prénom ou adresse invalides." });
+      }
       const domain = email.split("@")[1];
       const [existingUsername] = await db.select({ id: authSchema.user.id }).from(authSchema.user)
         .where(sql`lower(${authSchema.user.username}) = lower(${username})`).limit(1);

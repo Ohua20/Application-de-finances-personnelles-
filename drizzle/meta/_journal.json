@@ -64,6 +64,20 @@
       "when": 1798245425593,
       "tag": "0008_happy_doctor_octopus",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798652700732,
+      "tag": "0009_track_user_logout",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798656200152,
+      "tag": "0010_security_rate_limits",
+      "breakpoints": true
     }
   ]
 }

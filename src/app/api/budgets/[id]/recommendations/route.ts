@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { aiRecommendations, budgets } from "@/db/schema";
 import { generateBudgetAdvice, AiRequestError, type BudgetAdviceReport } from "@/lib/ai-budget-advice";
 import { apiUser, budgetDetail, badRequest, unauthorized } from "@/lib/api-server";
+import { rateLimit } from "@/lib/security-rate-limit";
 
 type StoredAdvice = { version: 1; budgetUpdatedAt: string; report: BudgetAdviceReport };
 
@@ -52,6 +53,9 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
 
   const detail = await budgetDetail(budgetId, user.id);
   if (!detail) return Response.json({ message: "Budget introuvable." }, { status: 404 });
+  if (detail.budget.items.length > 100) return badRequest("Ce budget contient trop de catégories pour les conseils IA.");
+  const limited = await rateLimit(_request, "ai-budget-advice", user.id, 5, 3600);
+  if (limited) return limited;
 
   try {
     const salary = Number(detail.budget.monthly_salary);

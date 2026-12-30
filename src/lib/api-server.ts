@@ -1,4 +1,4 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull, or } from "drizzle-orm";
 import { db } from "@/db";
 import { budgets, budgetItems, expenseCategories, projectCheckins, projects } from "@/db/schema";
 import { getCurrentSession } from "@/lib/session";
@@ -135,7 +135,8 @@ export async function budgetDetail(budgetId: number, userId: string) {
     .select({ item: budgetItems, category: expenseCategories })
     .from(budgetItems)
     .innerJoin(expenseCategories, eq(budgetItems.categoryId, expenseCategories.id))
-    .where(eq(budgetItems.budgetId, budget.id));
+    .where(and(eq(budgetItems.budgetId, budget.id),
+      or(isNull(expenseCategories.userId), eq(expenseCategories.userId, userId))));
 
   const items = rows.map(({ item, category }) => ({
     id: item.id,
