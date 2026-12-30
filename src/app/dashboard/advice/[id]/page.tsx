@@ -1,4 +1,5 @@
 "use client";
+import { budgetCategoryLabel } from "@/lib/category-label";
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -218,7 +219,7 @@ export default function AdvicePage() {
   const slices = buildSlices(budget.items);
   const categoryRows = [...budget.items]
     .map((item, index) => ({
-      name: item.category?.name ?? "Autre",
+      name: budgetCategoryLabel(item.category?.name ?? "Autre"),
       amount: Number(item.amount) || 0,
       share: salary > 0 ? ((Number(item.amount) || 0) / salary) * 100 : 0,
       color: CHART_COLORS[index % CHART_COLORS.length],

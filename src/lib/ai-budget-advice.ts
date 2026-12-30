@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { budgetCategoryLabel } from "@/lib/category-label";
 
 type BudgetInput = {
   month: number;
@@ -125,7 +126,7 @@ function buildUserPayload(input: BudgetInput) {
     tauxDepensesDuRevenu: Math.round((input.expenses / input.salary) * 1000) / 10,
     tauxEpargneOuDeficit: Math.round((input.savings / input.salary) * 1000) / 10,
     categories: input.categories.map((category) => ({
-      nom: category.name,
+      nom: budgetCategoryLabel(category.name),
       montant: category.amount,
       partDuRevenuEnPourcent: Math.round(category.shareOfIncome * 10) / 10,
     })),

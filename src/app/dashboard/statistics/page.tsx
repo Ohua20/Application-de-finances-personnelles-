@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, Brain, ChartNoAxesColumnIncreasing, CircleCheck, Lightbulb, PiggyBank, Sparkles, TriangleAlert, Wallet } from "lucide-react";
 import { MonthPicker } from "@/components/ui/month-picker";
 import { usePeriod } from "@/context/period-context";
+import { budgetCategoryLabel } from "@/lib/category-label";
 
 const MONTHS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
 const SHORT = ["Janv.", "Févr.", "Mars", "Avr.", "Mai", "Juin", "Juil.", "Août", "Sept.", "Oct.", "Nov.", "Déc."];
@@ -200,7 +201,7 @@ export default function StatisticsPage() {
     const prevEntry = idx >= 0 ? budgets[idx + 1] : undefined;
     return prevEntry ? details[periodKey(prevEntry.year, prevEntry.month)] ?? null : null;
   }, [budgets, details, selectedPeriod]);
-  const prevMap = useMemo(() => new Map((previous?.items ?? []).map((i) => [i.category.name, Number(i.amount) || 0])), [previous]);
+  const prevMap = useMemo(() => new Map((previous?.items ?? []).map((i) => [budgetCategoryLabel(i.category.name), Number(i.amount) || 0])), [previous]);
 
   // Historique jusqu'au mois sélectionné, façon "cours de bourse"
   const history = useMemo<TrendMonth[]>(() => {
@@ -211,7 +212,7 @@ export default function StatisticsPage() {
   }, [budgets, details, selectedPeriod]);
 
   const categories = useMemo(() => (budget?.items ?? []).map((item, index) => ({
-    name: item.category.name,
+    name: budgetCategoryLabel(item.category.name),
     icon: item.category.icon,
     amount: Number(item.amount) || 0,
     kind: kindOf(item.category.name),

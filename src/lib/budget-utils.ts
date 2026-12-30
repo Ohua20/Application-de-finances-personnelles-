@@ -1,9 +1,7 @@
 import type { BudgetItem, Slice } from "@/types/budget";
 import { formatAmount } from "@/lib/home-utils";
-
-export function budgetCategoryLabel(name: string) {
-  return /^sant[eé]$/i.test(name.trim()) ? "Épargne santé" : name;
-}
+import { budgetCategoryLabel } from "@/lib/category-label";
+export { budgetCategoryLabel } from "@/lib/category-label";
 
 export const FIRST_AVAILABLE_YEAR = 2023;
 
@@ -99,7 +97,7 @@ export const buildDetailSlices = (items: BudgetItem[], savings: number, savingsC
     shown = [...rows.slice(0, MAX_CATEGORIES - 1), { name: "Autres", amount: rest }];
   }
   const base = shown.map((r, i) => ({
-    name: r.name,
+    name: budgetCategoryLabel(r.name),
     amount: r.amount,
     color: grouped && i === shown.length - 1 ? OTHER_COLOR : DETAIL_COLORS[i % DETAIL_COLORS.length],
   }));
@@ -134,7 +132,7 @@ export const buildSuggestions = (items: BudgetItem[]): Suggestion[] => {
     const rule = REDUCTION_RULES.find((r) => r.match.some((m) => key.includes(m)));
     const cut = roundCut(amount * (rule?.rate ?? 0.1));
     if (cut >= amount) return;
-    list.push({ name, icon: resolveIconKey(it.category), amount, cut, cutPct: Math.round((cut / amount) * 100) });
+    list.push({ name: budgetCategoryLabel(name), icon: resolveIconKey(it.category), amount, cut, cutPct: Math.round((cut / amount) * 100) });
   });
   return list.sort((a, b) => b.cut - a.cut).slice(0, 3);
 };

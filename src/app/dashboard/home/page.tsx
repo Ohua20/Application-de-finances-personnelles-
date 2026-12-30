@@ -15,6 +15,7 @@ import { MonthPicker } from "@/components/ui/month-picker";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { useTheme } from "@/context/theme-context";
 import { usePeriod } from "@/context/period-context";
+import { budgetCategoryLabel } from "@/lib/category-label";
 
 // ═════════════════════════════════════════════════════════════
 // Page d'accueil (après connexion) : tout est dans ce seul fichier
@@ -384,7 +385,7 @@ export default function HomePage() {
                   const share = currentBudget.total_expenses > 0 ? Math.round((amount / currentBudget.total_expenses) * 100) : 0;
                   return <div key={item.id} className={`flex items-center gap-3 py-3 ${index < rows.length - 1 ? `border-b ${P.border}` : ""}`}>
                     <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[#E1F4EC] text-[#006747] dark:bg-[#14302A] dark:text-[#3DDC97]"><CategoryIcon name={item.category.icon ?? "pricetag-outline"} size={19}/></span>
-                    <div className="min-w-0 flex-1"><p className={`truncate text-sm font-bold ${P.title}`}>{item.category.name}</p><p className={`mt-0.5 text-xs ${P.body}`}>{share}% des dépenses planifiées</p></div>
+                    <div className="min-w-0 flex-1"><p className={`truncate text-sm font-bold ${P.title}`}>{budgetCategoryLabel(item.category.name)}</p><p className={`mt-0.5 text-xs ${P.body}`}>{share}% des dépenses planifiées</p></div>
                     <strong className={`shrink-0 text-sm ${P.title}`}>{formatAmount(amount)} <span className={`text-[10px] font-semibold ${P.body}`}>FCFA</span></strong>
                   </div>;
                 }) : <p className={`py-4 text-sm ${P.body}`}>Aucune dépense n’est planifiée pour ce mois.</p>}

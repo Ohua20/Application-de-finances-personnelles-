@@ -1,4 +1,5 @@
 import type { BudgetItem, Slice } from "@/types/budget";
+import { budgetCategoryLabel } from "@/lib/category-label";
 
 export const MONTH_NAMES = [
   "Janvier", "Février", "Mars", "Avril", "Mai", "Juin",
@@ -48,6 +49,7 @@ export const buildSlices = (items: BudgetItem[]): Slice[] => {
 
   return shown.map((r, i) => ({
     ...r,
+    name: budgetCategoryLabel(r.name),
     color: SLICE_COLORS[i % SLICE_COLORS.length],
     fraction: r.amount / total,
     pct: Math.round((r.amount / total) * 100),

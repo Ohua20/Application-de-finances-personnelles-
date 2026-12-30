@@ -2,6 +2,7 @@ import { and, eq, isNull, or } from "drizzle-orm";
 import { db } from "@/db";
 import { expenseCategories } from "@/db/schema";
 import { apiUser, badRequest, unauthorized } from "@/lib/api-server";
+import { budgetCategoryLabel } from "@/lib/category-label";
 
 const serialize = (c: typeof expenseCategories.$inferSelect) => ({
   id: c.id,
@@ -36,7 +37,7 @@ export async function POST(req: Request) {
 
   const [created] = await db
     .insert(expenseCategories)
-    .values({ userId: user.id, name, icon, isActive: true })
+    .values({ userId: user.id, name: budgetCategoryLabel(name), icon, isActive: true })
     .returning();
 
   return Response.json({ category: serialize(created) });

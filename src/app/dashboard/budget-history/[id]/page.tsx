@@ -8,6 +8,7 @@ import type { BudgetDetail } from "@/types/budget";
 import { api } from "@/lib/api";
 import { MONTH_NAMES, formatAmount } from "@/lib/home-utils";
 import { buildDetailSlices, buildSuggestions } from "@/lib/budget-utils";
+import { budgetCategoryLabel } from "@/lib/category-label";
 import { btn, tone, ui } from "@/lib/home-styles";
 import { HistoryShell } from "@/components/budget/history-shell";
 import { Spinner } from "@/components/ui/spinner";
@@ -74,7 +75,7 @@ export default function BudgetDetailPage() {
   const totalCut = suggestions.reduce((s, x) => s + x.cut, 0);
   const savingsPct = salary > 0 ? Math.round((savings / salary) * 100) : 0;
   const bigItems = detail.items
-    .map((it) => ({ name: it.category?.name ?? "", amount: parseFloat(it.amount) || 0 }))
+    .map((it) => ({ name: budgetCategoryLabel(it.category?.name ?? ""), amount: parseFloat(it.amount) || 0 }))
     .filter((it) => salary > 0 && (it.amount / salary) * 100 >= 35);
 
   const statusText = isDeficit
